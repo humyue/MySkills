@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{{DISPLAY_NAME}} · PIXEL DEX V{{SPRITE_VERSION}}</title>
+<style>
+  /* 方向 D：16-bit 像素游戏动作图鉴预览页 —— 左侧大图实时预览 + 右侧全动作宫格一屏总览 */
+  :root {
+    --bg: #13172B;
+    --bg-dot: rgba(114, 137, 218, 0.14);
+    --panel: #1C2340;
+    --panel-in: #252E54;
+    --stage-sky: #2B3663;
+    --stage-floor: #1A213D;
+    --tile-bg: #222A4C;
+    --tile-hover: #2E3966;
+    --border-dark: #090C18;
+    --border-light: #4D5E96;
+    --ink: #F5F1E3;
+    --ink-2: #CBD3EC;
+    --ink-3: #9AA6CC;
+    --gold: #FFD24A;
+    --gold-dark: #B97A12;
+    --gold-ink: #13172B;
+    --cyan: #5CE6D8;
+    --red: #FF5E78;
+    --shadow: 4px 4px 0 #090C18;
+    --shadow-sm: 3px 3px 0 #090C18;
+    --sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  }
+
+  body.light-cart {
+    --bg: #EAE1CA;
+    --bg-dot: rgba(54, 42, 34, 0.08);
+    --panel: #F7F1E1;
+    --panel-in: #EFE6D1;
+    --stage-sky: #DFD5BC;
+    --stage-floor: #CFC3A6;
+    --tile-bg: #EFE6D1;
+    --tile-hover: #E5D9BC;
+    --border-dark: #231C18;
+    --border-light: #FFFFFF;
+    --ink: #231C18;
+    --ink-2: #4A3E36;
+    --ink-3: #64554B;
+    --gold: #F5B82E;
+    --gold-dark: #9A6608;
+    --gold-ink: #231C18;
+    --cyan: #147A74;
+    --red: #D43B4F;
+    --shadow: 4px 4px 0 #231C18;
+    --shadow-sm: 3px 3px 0 #231C18;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--bg-dot) 2px, transparent 2px),
+      linear-gradient(90deg, var(--bg-dot) 2px, transparent 2px);
+    background-size: 24px 24px;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .arcade {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: 10px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    overflow-x: hidden;
+  }
+
+  .px-box {
+    background: var(--panel);
+    border: 3px solid var(--border-dark);
+    box-shadow:
+      inset 2px 2px 0 var(--border-light),
+      inset -2px -2px 0 rgba(0, 0, 0, 0.25),
+      var(--shadow);
+  }
+
+  /* 顶栏 HUD */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 14px;
+  }
+
+  .hud-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .badge-lv {
+    background: var(--gold);
+    color: var(--gold-ink);
+    border: 2px solid var(--border-dark);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+
+  .hud-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-spec {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .px-btn {
+    appearance: none;
+    background: var(--panel-in);
+    color: var(--ink);
+    border: 2px solid var(--border-dark);
+    box-shadow: inset 2px 2px 0 var(--border-light), var(--shadow-sm);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: transform 0.06s steps(2), box-shadow 0.06s steps(2), background 0.1s;
+  }
+
+  .px-btn:hover { background: var(--stage-sky); }
+  .px-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.25);
+  }
+  .px-btn.on {
+    background: var(--gold);
+    color: var(--gold-ink);
+    box-shadow: inset 2px 2px 0 #FFF3B0, var(--shadow-sm);
+  }
+  .px-btn:focus-visible,
+  .tile:focus-visible,
+  input[type="range"]:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  /* 核心两栏：左侧大图预览 + 右侧全部动作宫格（紧凑 5×2 布局，一屏零滚动） */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 328px minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .main-grid > * { min-width: 0; }
+
+  /* 左侧大图预览面板 */
+  .preview-panel {
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .big-screen {
+    position: relative;
+    flex: 1;
+    min-height: 276px;
+    border: 3px solid var(--border-dark);
+    background-color: var(--stage-sky);
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.06) 0px,
+        rgba(0, 0, 0, 0.06) 2px,
+        transparent 2px,
+        transparent 6px
+      );
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 18px;
+    overflow: hidden;
+  }
+
+  .floor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 58px;
+    background: var(--stage-floor);
+    border-top: 3px solid var(--border-dark);
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 28px,
+      rgba(255, 255, 255, 0.05) 28px,
+      rgba(255, 255, 255, 0.05) 30px
+    );
+  }
+
+  .scr-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+    letter-spacing: 0.06em;
+    z-index: 2;
+  }
+
+  .scr-top .hi { color: var(--gold); font-weight: 700; }
+
+  /* 16 方向追踪像素雷达框 */
+  .px-radar {
+    position: absolute;
+    width: 214px;
+    height: 214px;
+    border: 2px dashed var(--cyan);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 0.14s steps(3);
+  }
+
+  body.mode-look .px-radar { opacity: 0.78; }
+
+  .radar-pip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    background: var(--red);
+    border: 2px solid var(--border-dark);
+    transform: translate(0, -107px);
+  }
+
+  canvas#bigCanvas {
+    position: relative;
+    z-index: 2;
+    width: 192px;
+    height: 208px;
+    border: 2px dashed transparent;
+  }
+
+  body.bounds canvas#bigCanvas {
+    border-color: var(--gold);
+  }
+
+  /* 当前选中动作信息条 */
+  .now-box {
+    background: var(--panel-in);
+    border: 2px solid var(--border-dark);
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .now-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .now-name {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .now-code {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+  }
+
+  .now-desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.45;
+  }
+
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 7px;
+    border-top: 2px solid var(--border-dark);
+  }
+
+  .fps-wrap {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    transition: opacity 0.14s;
+  }
+
+  body.mode-look .fps-wrap {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .fps-wrap input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+
+  /* 右侧：全部动作宫格区（V2 恰好 5 列 × 2 行满格；V1 自动 3×3 九宫格，确保一屏零滚动） */
+  .grid-panel {
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .grid-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: 0.08em;
+  }
+
+  .grid-head .live-tip { color: var(--gold); }
+
+  .action-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 9px;
+    align-content: stretch;
+  }
+
+  .action-grid.v1-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tile {
+    position: relative;
+    appearance: none;
+    background: var(--tile-bg);
+    border: 3px solid var(--border-dark);
+    box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.08), var(--shadow-sm);
+    padding: 7px 6px 8px;
+    color: var(--ink);
+    font-family: var(--sans);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    transition: transform 0.06s steps(2), background 0.1s;
+  }
+
+  .tile:hover {
+    background: var(--tile-hover);
+  }
+
+  .tile:active {
+    transform: translate(2px, 2px);
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.2);
+  }
+
+  .tile.on {
+    background: var(--gold);
+    color: var(--gold-ink);
+    box-shadow: inset 2px 2px 0 #FFF3B0, inset -2px -2px 0 var(--gold-dark), var(--shadow-sm);
+  }
+
+  .tile-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 0 2px;
+  }
+
+  .tile-cursor {
+    font-weight: 700;
+    opacity: 0;
+  }
+
+  .tile.on .tile-cursor {
+    opacity: 1;
+    animation: blinkStep 0.75s steps(2) infinite;
+  }
+
+  @keyframes blinkStep {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.25; }
+    100% { opacity: 1; }
+  }
+
+  .tile-no {
+    color: var(--ink-3);
+    font-weight: 700;
+  }
+
+  .tile.on .tile-no {
+    color: var(--gold-ink);
+  }
+
+  .tile canvas {
+    width: 88px;
+    height: 95px;
+    display: block;
+  }
+
+  .action-grid.v1-grid .tile canvas {
+    width: 72px;
+    height: 78px;
+  }
+
+  .tile-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+
+  .tile-name {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .tile-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+
+  .tile.on .tile-id {
+    color: var(--gold-ink);
+  }
+
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink-3);
+    padding: 0 2px;
+  }
+
+  .foot .kbd {
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+
+  @media (max-width: 1080px) {
+    .main-grid {
+      grid-template-columns: 300px minmax(0, 1fr);
+    }
+    .action-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .tile canvas { width: 72px; height: 78px; }
+  }
+
+  @media (max-width: 860px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+    .big-screen {
+      min-height: 250px;
+    }
+    .action-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .arcade { padding: 10px 10px 18px; }
+    .hud { flex-wrap: wrap; padding: 10px; gap: 8px; }
+    .hud-actions { width: 100%; justify-content: flex-end; }
+    .px-btn { padding: 5px 9px; font-size: 12px; }
+    .hud-spec, .foot .kbd, .grid-head .live-tip { display: none; }
+    .action-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .tile canvas {
+      width: 72px;
+      height: 78px;
+    }
+  }
+</style>
+</head>
+<body>
+  <img id="sheetImg" src="{{SPRITESHEET_REL_PATH}}" alt="" hidden />
+  <div class="arcade">
+    <header class="px-box hud">
+      <div class="hud-left">
+        <span class="badge-lv">V{{SPRITE_VERSION}} DEX</span>
+        <h1 class="hud-title">{{DISPLAY_NAME}}</h1>
+        <span class="hud-spec">PIXEL ACTION GRID · 192×208</span>
+      </div>
+      <div class="hud-actions">
+        <button class="px-btn" id="animGridBtn" type="button">宫格动态</button>
+        <button class="px-btn" id="boundsBtn" type="button">边界框</button>
+        <button class="px-btn" id="themeBtn" type="button">暖白卡带</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- 左侧：选中动作大图实时预览 -->
+      <section class="px-box preview-panel" aria-label="选中动作大图预览">
+        <div class="big-screen">
+          <div class="scr-top">
+            <span class="hi" id="scrRow">ROW 00 · IDLE</span>
+            <span id="scrFrame">FR 01 / 08</span>
+          </div>
+          <div class="px-radar" aria-hidden="true">
+            <span class="radar-pip" id="radarPip"></span>
+          </div>
+          <canvas id="bigCanvas" width="192" height="208"></canvas>
+          <div class="floor" aria-hidden="true"></div>
+        </div>
+
+        <div class="now-box" aria-live="polite">
+          <div class="now-head">
+            <h2 class="now-name" id="nowName">待机</h2>
+            <span class="now-code" id="nowCode">idle</span>
+          </div>
+          <p class="now-desc" id="nowDesc">日常待机呼吸与自然眨眼，安静陪在你桌面一角。</p>
+          <div class="ctrl-row">
+            <button class="px-btn" id="playBtn" type="button">暂停</button>
+            <label class="fps-wrap">
+              <span>FPS</span>
+              <input id="fpsRange" type="range" min="4" max="16" value="10" />
+              <span id="fpsVal">10</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：全部动作宫格 -->
+      <section class="px-box grid-panel" aria-label="全部动作宫格选择">
+        <div class="grid-head">
+          <span>ACTION GRID / 全部动作宫格</span>
+          <span class="live-tip" id="gridCount">10 ACTIONS · 点击宫格预览</span>
+        </div>
+        <div class="action-grid" id="actionGrid" role="listbox" aria-label="动作列表"></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>{{SUBTITLE}}</span>
+      <span class="kbd">方向键 / 数字键 1–9, 0 切换宫格 · 空格暂停</span>
+    </footer>
+  </div>
+
+<script>
+const V = {{SPRITE_VERSION}};
+const STATES = [
+  { id: "idle", name: "待机", row: 0, desc: "日常待机呼吸与自然眨眼，安静陪在你桌面一角。" },
+  { id: "running-right", name: "向右冲刺", row: 1, desc: "向右前倾冲刺并拉出速度线，切换窗口时超灵动。" },
+  { id: "running-left", name: "向左冲刺", row: 2, desc: "与右跑精确镜像对称，来回跑动顺滑自然。" },
+  { id: "waving", name: "挥手招呼", row: 3, desc: "热情举手打招呼，搭配开心笑眼与星光特效。" },
+  { id: "jumping", name: "跳跃庆祝", row: 4, desc: "蓄力高跃欢呼庆祝，任务圆满完成的仪式感。" },
+  { id: "failed", name: "任务失败", row: 5, desc: "受挫报错反差萌反应，第一时间提醒你排查问题。" },
+  { id: "waiting", name: "等待输入", row: 6, desc: "歪头思考等待指令，提示下一步由你拍板。" },
+  { id: "running", name: "执行任务", row: 7, desc: "全神贯注高速干活敲代码，代码粒子持续升腾。" },
+  { id: "review", name: "代码审查", row: 8, desc: "戴圆框眼镜举放大镜仔细端详，不放过细节瑕疵。" }
+];
+if (V >= 2) {
+  STATES.push({ id: "look-360", name: "16 方向追踪", row: -1, desc: "在页面内移动鼠标，360° 顺时针跟着指针转动视线。" });
+}
+
+const img = document.getElementById("sheetImg");
+const bigCtx = document.getElementById("bigCanvas").getContext("2d");
+const actionGrid = document.getElementById("actionGrid");
+const radarPip = document.getElementById("radarPip");
+const playBtn = document.getElementById("playBtn");
+const animGridBtn = document.getElementById("animGridBtn");
+
+document.getElementById("gridCount").textContent = `${STATES.length} ACTIONS · 点击宫格预览`;
+
+let cur = 0;
+let frame = 0;
+let fps = 10;
+let playing = true;
+let animateGrid = true;
+let lookIdx = 0;
+let lastTs = 0;
+const tileCtxs = [];
+const pad = n => String(n).padStart(2, "0");
+
+function blit(ctx, r, c) {
+  ctx.clearRect(0, 0, 192, 208);
+  if (img.complete && img.naturalWidth) {
+    ctx.drawImage(img, c * 192, r * 208, 192, 208, 0, 0, 192, 208);
+  }
+}
+
+if (V < 2) actionGrid.classList.add("v1-grid");
+
+STATES.forEach((st, i) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.role = "option";
+  btn.className = "tile";
+  btn.innerHTML = `
+    <span class="tile-top">
+      <span class="tile-cursor" aria-hidden="true">▶</span>
+      <span class="tile-no">${st.row < 0 ? "360°" : pad(st.row)}</span>
+    </span>
+    <canvas width="192" height="208"></canvas>
+    <span class="tile-meta">
+      <span class="tile-name">${st.name}</span>
+      <span class="tile-id">${st.id}</span>
+    </span>
+  `;
+  btn.onclick = () => selectState(i);
+  actionGrid.appendChild(btn);
+  tileCtxs.push(btn.querySelector("canvas").getContext("2d"));
+});
+
+function renderAllTiles(f) {
+  STATES.forEach((st, i) => {
+    const ctx = tileCtxs[i];
+    if (st.row < 0) {
+      const idx = animateGrid ? (f * 2) % 16 : 4;
+      blit(ctx, 9 + Math.floor(idx / 8), idx % 8);
+    } else {
+      blit(ctx, st.row, animateGrid ? f : 2);
+    }
+  });
+}
+
+function selectState(i) {
+  cur = (i + STATES.length) % STATES.length;
+  frame = 0;
+  const st = STATES[cur];
+  document.body.classList.toggle("mode-look", st.row === -1);
+
+  [...actionGrid.children].forEach((el, k) => {
+    el.classList.toggle("on", k === cur);
+    el.setAttribute("aria-selected", k === cur ? "true" : "false");
+  });
+
+  document.getElementById("nowName").textContent = st.name;
+  document.getElementById("nowCode").textContent = st.id;
+  document.getElementById("nowDesc").textContent = st.desc;
+
+  if (st.row < 0) {
+    document.getElementById("scrRow").textContent = "ROWS 09–10 · GAZE 360°";
+    document.getElementById("scrFrame").textContent = `${(lookIdx * 22.5).toFixed(1)}°`;
+    blit(bigCtx, 9 + Math.floor(lookIdx / 8), lookIdx % 8);
+  } else {
+    document.getElementById("scrRow").textContent = `ROW ${pad(st.row)} · ${st.id.toUpperCase()}`;
+    document.getElementById("scrFrame").textContent = "FR 01 / 08";
+    blit(bigCtx, st.row, 0);
+  }
+}
+
+playBtn.onclick = () => {
+  playing = !playing;
+  playBtn.textContent = playing ? "暂停" : "播放";
+};
+
+animGridBtn.classList.add("on");
+animGridBtn.onclick = () => {
+  animateGrid = !animateGrid;
+  animGridBtn.classList.toggle("on", animateGrid);
+  animGridBtn.textContent = animateGrid ? "宫格动态" : "宫格静态";
+  renderAllTiles(frame);
+};
+
+document.getElementById("boundsBtn").onclick = (e) => {
+  e.target.classList.toggle("on", document.body.classList.toggle("bounds"));
+};
+
+document.getElementById("themeBtn").onclick = (e) => {
+  const light = document.body.classList.toggle("light-cart");
+  e.target.textContent = light ? "星夜暗底" : "暖白卡带";
+};
+
+document.getElementById("fpsRange").oninput = (e) => {
+  fps = Number(e.target.value);
+  document.getElementById("fpsVal").textContent = String(fps);
+};
+
+function updateGaze(clientX, clientY) {
+  if (STATES[cur].row >= 0) return;
+  const r = document.getElementById("bigCanvas").getBoundingClientRect();
+  const dx = clientX - (r.left + r.width / 2);
+  const dy = clientY - (r.top + r.height / 2);
+  let deg = Math.atan2(dx, -dy) * 180 / Math.PI;
+  if (deg < 0) deg += 360;
+  lookIdx = Math.round(deg / 22.5) % 16;
+  const snap = lookIdx * 22.5;
+  const rad = snap * Math.PI / 180;
+  radarPip.style.transform = `translate(${(Math.sin(rad) * 107).toFixed(1)}px, ${(-Math.cos(rad) * 107).toFixed(1)}px)`;
+  document.getElementById("scrFrame").textContent = `${snap.toFixed(1)}° · #${pad(lookIdx)}`;
+  blit(bigCtx, 9 + Math.floor(lookIdx / 8), lookIdx % 8);
+}
+
+window.addEventListener("mousemove", e => updateGaze(e.clientX, e.clientY));
+window.addEventListener("touchmove", e => {
+  if (e.touches && e.touches[0]) updateGaze(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+
+window.addEventListener("keydown", e => {
+  const cols = window.innerWidth <= 600 ? 2 : (window.innerWidth <= 1080 || V < 2 ? 3 : 5);
+  if (e.key === "ArrowRight") selectState(cur + 1);
+  else if (e.key === "ArrowLeft") selectState(cur - 1);
+  else if (e.key === "ArrowDown") selectState(Math.min(STATES.length - 1, cur + cols));
+  else if (e.key === "ArrowUp") selectState(Math.max(0, cur - cols));
+  else if (e.key >= "1" && e.key <= "9") {
+    const idx = Number(e.key) - 1;
+    if (idx < STATES.length) selectState(idx);
+  } else if (e.key === "0" && STATES.length >= 10) {
+    selectState(9);
+  } else if (e.key === " ") {
+    e.preventDefault();
+    playBtn.click();
+  }
+});
+
+function tick(ts) {
+  if (img.complete && img.naturalWidth && ts - lastTs >= 1000 / fps) {
+    lastTs = ts;
+    const st = STATES[cur];
+    if (playing) {
+      if (st.row >= 0) {
+        blit(bigCtx, st.row, frame);
+        document.getElementById("scrFrame").textContent = `FR ${pad(frame + 1)} / 08`;
+      }
+      if (animateGrid) {
+        renderAllTiles(frame);
+      }
+      frame = (frame + 1) % 8;
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function start() {
+  renderAllTiles(0);
+  selectState(0);
+  requestAnimationFrame(tick);
+}
+if (img.complete && img.naturalWidth) start(); else img.addEventListener("load", start);
+</script>
+</body>
+</html>

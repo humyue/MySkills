@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{{PAGE_TITLE}} · PIXEL SELECT</title>
+<style>
+  /* 方向 D：16-bit 复古像素游戏「角色选择」对比页 */
+  :root {
+    --bg: #13172B;
+    --bg-dot: rgba(114, 137, 218, 0.14);
+    --panel: #1C2340;
+    --panel-in: #252E54;
+    --stage-sky: #2B3663;
+    --stage-floor: #1A213D;
+    --border-dark: #090C18;
+    --border-light: #4D5E96;
+    --ink: #F5F1E3;
+    --ink-2: #CBD3EC;
+    --ink-3: #9AA6CC;
+    --gold: #FFD24A;
+    --gold-dark: #B97A12;
+    --gold-ink: #13172B;
+    --cyan: #5CE6D8;
+    --red: #FF5E78;
+    --shadow: 4px 4px 0 #090C18;
+    --shadow-sm: 3px 3px 0 #090C18;
+    --sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  }
+
+  body.light-cart {
+    --bg: #EAE1CA;
+    --bg-dot: rgba(54, 42, 34, 0.08);
+    --panel: #F7F1E1;
+    --panel-in: #EFE6D1;
+    --stage-sky: #DFD5BC;
+    --stage-floor: #CFC3A6;
+    --border-dark: #231C18;
+    --border-light: #FFFFFF;
+    --ink: #231C18;
+    --ink-2: #4A3E36;
+    --ink-3: #64554B;
+    --gold: #F5B82E;
+    --gold-dark: #9A6608;
+    --gold-ink: #231C18;
+    --cyan: #147A74;
+    --red: #D43B4F;
+    --shadow: 4px 4px 0 #231C18;
+    --shadow-sm: 3px 3px 0 #231C18;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--bg-dot) 2px, transparent 2px),
+      linear-gradient(90deg, var(--bg-dot) 2px, transparent 2px);
+    background-size: 24px 24px;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .arcade {
+    max-width: 1100px;
+    width: 100%;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: 12px 20px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    overflow-x: hidden;
+  }
+
+  /* 像素双线窗框基础类 */
+  .px-box {
+    background: var(--panel);
+    border: 3px solid var(--border-dark);
+    box-shadow:
+      inset 2px 2px 0 var(--border-light),
+      inset -2px -2px 0 rgba(0, 0, 0, 0.25),
+      var(--shadow);
+  }
+
+  /* 顶部街机 HUD 栏 */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 8px 14px;
+  }
+
+  .hud-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .tag-1p {
+    background: var(--gold);
+    color: var(--gold-ink);
+    border: 2px solid var(--border-dark);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+
+  .hud-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-counter {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .px-btn {
+    appearance: none;
+    background: var(--panel-in);
+    color: var(--ink);
+    border: 2px solid var(--border-dark);
+    box-shadow: inset 2px 2px 0 var(--border-light), var(--shadow-sm);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: transform 0.06s steps(2), box-shadow 0.06s steps(2), background 0.1s;
+  }
+
+  .px-btn:hover {
+    background: var(--stage-sky);
+  }
+
+  .px-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  .px-btn:focus-visible,
+  .slot:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  /* 主体：左大角色展示屏 + 右角色档案与 3 槽选人栏 */
+  .main-grid {
+    display: grid;
+    grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  /* 左侧像素大屏幕 */
+  .stage-card {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .screen {
+    position: relative;
+    flex: 1;
+    min-height: 300px;
+    border: 3px solid var(--border-dark);
+    background-color: var(--stage-sky);
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.06) 0px,
+        rgba(0, 0, 0, 0.06) 2px,
+        transparent 2px,
+        transparent 6px
+      );
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 24px;
+    overflow: hidden;
+  }
+
+  /* 复古游戏舞台地台 */
+  .floor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 62px;
+    background: var(--stage-floor);
+    border-top: 3px solid var(--border-dark);
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 28px,
+      rgba(255, 255, 255, 0.05) 28px,
+      rgba(255, 255, 255, 0.05) 30px
+    );
+  }
+
+  .screen-hud {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+    letter-spacing: 0.08em;
+    z-index: 2;
+  }
+
+  .screen-hud .hi { color: var(--gold); font-weight: 700; }
+
+  /* 像素星星点缀 */
+  .px-star {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--gold);
+    opacity: 0.7;
+    box-shadow: 0 -6px 0 var(--gold), 0 6px 0 var(--gold), -6px 0 0 var(--gold), 6px 0 0 var(--gold);
+    transform: scale(0.65);
+    pointer-events: none;
+  }
+  .px-star.s1 { top: 64px; left: 36px; }
+  .px-star.s2 { top: 96px; right: 42px; background: var(--cyan); box-shadow: 0 -6px 0 var(--cyan), 0 6px 0 var(--cyan), -6px 0 0 var(--cyan), 6px 0 0 var(--cyan); }
+
+  .hero-sprite {
+    position: relative;
+    z-index: 2;
+    width: 210px;
+    height: 228px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pxBounce 1.2s steps(4) infinite;
+  }
+
+  body.paused .hero-sprite { animation: none; }
+
+  .hero-sprite svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  @keyframes pxBounce {
+    0%   { transform: translateY(0); }
+    50%  { transform: translateY(-6px); }
+    100% { transform: translateY(0); }
+  }
+
+  /* 屏幕下方左右切换控制 */
+  .stage-ctrl {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .step-ind {
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: 0.08em;
+  }
+
+  /* 右侧：3 个选人槽位 + 角色说明面板 */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .roster-box {
+    padding: 10px 14px;
+  }
+
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: 0.08em;
+  }
+
+  .roster {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .slot {
+    position: relative;
+    appearance: none;
+    background: var(--panel-in);
+    border: 3px solid var(--border-dark);
+    padding: 8px 6px 6px;
+    color: var(--ink);
+    font-family: var(--sans);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.08), var(--shadow-sm);
+    transition: transform 0.06s steps(2), background 0.1s;
+  }
+
+  .slot:hover {
+    background: var(--stage-sky);
+  }
+
+  .slot.on {
+    background: var(--gold);
+    color: var(--gold-ink);
+    box-shadow: inset 2px 2px 0 #FFF3B0, inset -2px -2px 0 var(--gold-dark), var(--shadow-sm);
+  }
+
+  .slot-cursor {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+  }
+
+  .slot.on .slot-cursor {
+    opacity: 1;
+    animation: blinkStep 0.8s steps(2) infinite;
+  }
+
+  @keyframes blinkStep {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.25; }
+    100% { opacity: 1; }
+  }
+
+  .slot-art {
+    width: 62px;
+    height: 67px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slot-art svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .slot-no {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .slot-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* 角色详情与招式说明 */
+  .info-box {
+    flex: 1;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .char-title {
+    margin: 0 0 4px;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .char-vibe {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--cyan);
+    font-weight: 600;
+  }
+
+  .char-desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ink-2);
+    line-height: 1.6;
+  }
+
+  .palette-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .chip i {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border-dark);
+  }
+
+  .moves {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .moves li {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+
+  .moves li::before {
+    content: "▸";
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--ink-3);
+    padding: 2px 4px;
+  }
+
+  .foot .kbd {
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .arcade { padding: 12px 14px 20px; }
+    .hud { padding: 10px 12px; }
+    .hud-counter { display: none; }
+    .main-grid { grid-template-columns: 1fr; }
+    .screen { min-height: 270px; }
+    .hero-sprite { width: 192px; height: 208px; }
+    .slot-art { width: 58px; height: 64px; }
+    .foot .kbd { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="arcade">
+    <header class="px-box hud">
+      <div class="hud-left">
+        <span class="tag-1p">SELECT</span>
+        <h1 class="hud-title">{{PAGE_TITLE}}</h1>
+        <span class="hud-counter" id="counterMeta">01 / 03</span>
+      </div>
+      <div class="hud-actions">
+        <button class="px-btn" id="motionBtn" type="button">暂停跳动</button>
+        <button class="px-btn" id="themeBtn" type="button">暖白卡带</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="px-box stage-card" aria-label="选中角色大图预览">
+        <div class="screen">
+          <div class="screen-hud">
+            <span class="hi" id="screenNo">NO.01</span>
+            <span>192×208 · SVG SPRITE</span>
+          </div>
+          <span class="px-star s1" aria-hidden="true"></span>
+          <span class="px-star s2" aria-hidden="true"></span>
+          <div class="hero-sprite" id="heroSprite"></div>
+          <div class="floor" aria-hidden="true"></div>
+        </div>
+        <div class="stage-ctrl">
+          <button class="px-btn" id="prevBtn" type="button">◀ 上一款</button>
+          <span class="step-ind" id="stepInd">SLOT 01 / 03</span>
+          <button class="px-btn" id="nextBtn" type="button">下一款 ▶</button>
+        </div>
+      </section>
+
+      <div class="right-col">
+        <section class="px-box roster-box" aria-label="3 个候选角色槽位">
+          <div class="sec-head">
+            <span>CHARACTER SLOTS / 候选角色</span>
+            <span>CLICK OR ← →</span>
+          </div>
+          <div class="roster" id="roster" role="tablist"></div>
+        </section>
+
+        <section class="px-box info-box" aria-live="polite">
+          <div>
+            <h2 class="char-title" id="charTitle"></h2>
+            <p class="char-vibe" id="charVibe"></p>
+            <p class="char-desc" id="charDesc"></p>
+          </div>
+          <div>
+            <div class="sec-head"><span>PALETTE / 配色</span></div>
+            <div class="palette-row" id="paletteRow"></div>
+          </div>
+          <div>
+            <div class="sec-head"><span>SKILL PREVIEW / 招牌动作预告</span></div>
+            <ul class="moves" id="moves"></ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <span>点选角色槽或按左右键挑出喜欢的款式，回复编号即可开始制作全套动画</span>
+      <span class="kbd">← / → 切换角色</span>
+    </footer>
+  </div>
+
+<script>
+const CONCEPTS = {{CONCEPTS_JSON}};
+let cur = 0;
+const pad = n => String(n).padStart(2, "0");
+const roster = document.getElementById("roster");
+
+CONCEPTS.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.role = "tab";
+  b.className = "slot";
+  b.innerHTML = `<span class="slot-cursor" aria-hidden="true">▶</span>
+    <span class="slot-art">${c.svg}</span>
+    <span class="slot-no">P${i + 1}</span>
+    <span class="slot-name">${c.name}</span>`;
+  b.onclick = () => pick(i);
+  roster.appendChild(b);
+});
+
+function pick(i) {
+  cur = (i + CONCEPTS.length) % CONCEPTS.length;
+  const c = CONCEPTS[cur];
+  document.getElementById("heroSprite").innerHTML = c.svg;
+  document.getElementById("counterMeta").textContent = `${pad(cur + 1)} / ${pad(CONCEPTS.length)}`;
+  document.getElementById("screenNo").textContent = `NO.${pad(cur + 1)}`;
+  document.getElementById("stepInd").textContent = `SLOT ${pad(cur + 1)} / ${pad(CONCEPTS.length)}`;
+  document.getElementById("charTitle").textContent = c.name;
+  document.getElementById("charVibe").textContent = c.vibe || "";
+  document.getElementById("charDesc").textContent = c.description || "";
+
+  document.getElementById("paletteRow").innerHTML = (c.palette || [])
+    .map(h => `<span class="chip"><i style="background:${h}"></i>${h.toUpperCase()}</span>`).join("");
+
+  document.getElementById("moves").innerHTML = (c.highlights || [])
+    .map(t => `<li><span>${t.replace(/</g, "&lt;")}</span></li>`).join("");
+
+  [...roster.children].forEach((el, k) => {
+    el.classList.toggle("on", k === cur);
+    el.setAttribute("aria-selected", k === cur ? "true" : "false");
+  });
+}
+
+document.getElementById("prevBtn").onclick = () => pick(cur - 1);
+document.getElementById("nextBtn").onclick = () => pick(cur + 1);
+document.getElementById("themeBtn").onclick = (e) => {
+  const light = document.body.classList.toggle("light-cart");
+  e.target.textContent = light ? "星夜暗底" : "暖白卡带";
+};
+document.getElementById("motionBtn").onclick = (e) => {
+  const p = document.body.classList.toggle("paused");
+  e.target.textContent = p ? "恢复跳动" : "暂停跳动";
+};
+
+window.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") pick(cur - 1);
+  if (e.key === "ArrowRight") pick(cur + 1);
+});
+
+if (CONCEPTS.length > 0) pick(0);
+</script>
+</body>
+</html>
